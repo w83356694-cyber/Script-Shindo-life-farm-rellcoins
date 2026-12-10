@@ -1,104 +1,114 @@
 --[[
-Shindo Kage Farm + Auto Rejoin (Fixed Error 771)
+Shindo Kage Farm + Auto Rejoin + Auto-Start Loop
 GUI Library: Rayfield
 ]]
 
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+local TeleportService = game:GetService("TeleportService")
 
 -- ============ CONFIG ============
 local PLACE_ID = 4616652839
-local REJOIN_DELAY = 120 -- 120 ثانية (دقيقتين)
+local REJOIN_DELAY = 120
 local isRunning = false
+local LOADSTRING_URL = "https://raw.githubusercontent.com/w83356694-cyber/Script-Shindo-life-farm-rellcoins/refs/heads/main/Shindo.lua" -- غير اللينك ده للينك Raw بتاعك
 -- =================================
+
+-- 1. نظام حفظ الحالة عشان يشتغل لوحده بعد الـ Rejoin
+if getgenv().ShindoAutoFarmEnabled then
+    isRunning = true
+end
 
 local Window = Rayfield:CreateWindow({
    Name = "Shindo Kage Farm",
    LoadingTitle = "جاري تحميل السكريبت...",
    LoadingSubtitle = "by VANTA",
-   ConfigurationSaving = {
-      Enabled = false,
-      FolderName = nil, 
-      FileName = "ShindoConfig"
-   },
+   ConfigurationSaving = { Enabled = false },
    KeySystem = false
 })
 
 local FarmTab = Window:CreateTab("Farm", 4483362458)
 local SettingsTab = Window:CreateTab("Settings", 4483362458)
 
--- دالة اختيار الكيج واستلام الـ RJ
+-- 2. دالة اختيار الكيج واستلام الكوينز
 local function claimKage()
     pcall(function()
-        -- هنا بيحاول يختار الكيج
         local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ChooseKage")
         if remote then remote:FireServer("Kage") end
     end)
     
-    task.wait(4) -- استنى 4 ثواني عشان اللعبة تسجل الاختيار
+    task.wait(4)
     
     pcall(function()
-        -- هنا بيستلم الكوينز
         local claimRemote = game:GetService("ReplicatedStorage"):FindFirstChild("ClaimReward")
         if claimRemote then claimRemote:FireServer() end
     end)
 end
 
--- دالة إعادة الاتصال (محدثة عشان تتجنب 771)
+-- 3. دالة إعادة الاتصال
 local function autoRejoin()
     Rayfield:Notify({
         Title = "تم",
-        Content = "جاري إعادة الدخول لنفس السيرفر...",
-        Duration = 3,
-        Image = 4483362458,
+        Content = "جاري إعادة الدخول...",
+        Duration = 2
     })
     task.wait(2)
     
-    -- السحر كله هنا: بياخد الـ JobId (كود السيرفر) ويروح عليه
-    local currentJobId = game.JobId
+    -- حفظ إن السكريبت شغال عشان لما يرجع يكمل
+    getgenv().ShindoAutoFarmEnabled = true
     
+    local currentJobId = game.JobId
     if currentJobId and currentJobId ~= "" then
         pcall(function()
-            game:GetService("TeleportService"):TeleportToPlaceInstance(PLACE_ID, currentJobId, game.Players.LocalPlayer)
+            -- لو الـ Executor بيدعم Queue on Teleport، هنخليه يشغل السكريبت تاني أوتوماتيك
+            if queue_on_teleport then
+                queue_on_teleport('loadstring(game:HttpGet("' .. LOADSTRING_URL .. '"))()')
+            end
+            TeleportService:TeleportToPlaceInstance(PLACE_ID, currentJobId, game.Players.LocalPlayer)
         end)
     else
-        -- لو مفيش JobId (يعني إنت في اللوبي)، يدخلك سيرفر عادي
         pcall(function()
-            game:GetService("TeleportService"):Teleport(PLACE_ID, game.Players.LocalPlayer)
+            TeleportService:Teleport(PLACE_ID, game.Players.LocalPlayer)
         end)
     end
 end
 
--- زرار التشغيل
+-- 4. اللوب الأساسي
+local function startFarmLoop()
+    task.spawn(function()
+        while isRunning do
+            claimKage()
+            task.wait(5)
+            autoRejoin()
+            task.wait(REJOIN_DELAY)
+        end
+    end)
+end
+
+-- 5. زرار التشغيل (مع الحفظ)
 FarmTab:CreateToggle({
    Name = "تشغيل الـ Kage Farm",
-   CurrentValue = false,
+   CurrentValue = isRunning, -- بيبدأ شغال لو كان متحفظ
    Flag = "AutoFarmToggle",
    Callback = function(Value)
        isRunning = Value
+       getgenv().ShindoAutoFarmEnabled = Value
        if isRunning then
-           task.spawn(function()
-               while isRunning do
-                   claimKage()
-                   task.wait(5)
-                   autoRejoin()
-                   task.wait(REJOIN_DELAY)
-               end
-           end)
+           startFarmLoop()
        end
    end,
 })
 
--- زرار الدخول العادي (لو إنت في اللوبي)
+-- 6. زرار الدخول
 FarmTab:CreateButton({
    Name = "دخول اللعبة",
    Callback = function()
        pcall(function()
-           game:GetService("TeleportService"):Teleport(PLACE_ID, game.Players.LocalPlayer)
+           TeleportService:Teleport(PLACE_ID, game.Players.LocalPlayer)
        end)
    end,
 })
 
--- سلايدر الوقت
+-- 7. سلايدر الوقت
 SettingsTab:CreateSlider({
    Name = "وقت الانتظار (ثواني)",
    Range = {30, 300},
@@ -111,9 +121,18 @@ SettingsTab:CreateSlider({
    end,
 })
 
-Rayfield:Notify({
-   Title = "VANTA",
-   Content = "تم تحميل سكريبت الشيندو بنجاح",
-   Duration = 5,
-   Image = 4483362458,
-})
+-- 8. لو السكريبت اشتغل تلقائي بعد الـ Rejoin، هيبدأ اللوب لوحده
+if isRunning then
+    Rayfield:Notify({
+        Title = "VANTA",
+        Content = "تم استئناف الـ Kage Farm أوتوماتيك",
+        Duration = 3
+    })
+    startFarmLoop()
+else
+    Rayfield:Notify({
+        Title = "VANTA",
+        Content = "تم تحميل السكريبت. فعل السويتش للبدء",
+        Duration = 3
+    })
+end

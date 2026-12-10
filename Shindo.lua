@@ -1,5 +1,5 @@
 --[[
-Shindo Kage Farm (Timer Rejoin)
+Shindo Kage Farm (Auto Rejoin Timer)
 GUI Library: Rayfield
 ]]
 
@@ -8,91 +8,78 @@ local TeleportService = game:GetService("TeleportService")
 
 -- ============ CONFIG ============
 local PLACE_ID = 4616652839
-local PRIVATE_SERVER_ID = "19fbe2" -- كود سيرفرك
-local REJOIN_DELAY = 170 -- دقيقتين و 50 ثانية (170 ثانية)
+local PRIVATE_SERVER_ID = "19fbe2"
+local REJOIN_DELAY = 170
 local isRunning = false
 -- =================================
 
 local Window = Rayfield:CreateWindow({
    Name = "Shindo Kage Farm",
-   LoadingTitle = "جاري تحميل السكريبت...",
+   LoadingTitle = "Loading Script...",
    LoadingSubtitle = "by VANTA",
-   ConfigurationSaving = { Enabled = false },
    KeySystem = false
 })
 
 local FarmTab = Window:CreateTab("Farm", 4483362458)
 local SettingsTab = Window:CreateTab("Settings", 4483362458)
 
--- دالة الريجوين على السيرفر الخاص
 local function autoRejoin()
-    Rayfield:Notify({
-        Title = "تم",
-        Content = "جاري إعادة الدخول للسيرفر...",
-        Duration = 2
-    })
+    Rayfield:Notify({Title = "Success", Content = "Rejoining server...", Duration = 2})
     task.wait(2)
-    
     pcall(function()
         TeleportService:TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
     end)
 end
 
--- اللوب الأساسي (بيعتمد على الوقت)
 local function startFarmLoop()
-    task.spawn(function()
+    coroutine.wrap(function()
         while isRunning do
-            -- بيستنى 170 ثانية
             task.wait(REJOIN_DELAY)
-            
-            -- لو السويتش لسه شغال، يعمل ريجوين
             if isRunning then
                 autoRejoin()
-                -- بيستنى 10 ثواني عشان اللعبة تقفل وتفتح
                 task.wait(10) 
             end
         end
-    end)
+    end)()
 end
 
--- زرار التشغيل
 FarmTab:CreateToggle({
-   Name = "تشغيل الريجوين التلقائي",
+   Name = "Enable Auto Rejoin",
    CurrentValue = false,
-   Flag = "AutoFarmToggle",
    Callback = function(Value)
        isRunning = Value
+       print("[VANTA] Toggle State: ", isRunning)
+       
        if isRunning then
+           Rayfield:Notify({Title = "Started", Content = "Timer started. Rejoining in " .. REJOIN_DELAY .. " seconds.", Duration = 3})
            startFarmLoop()
+       else
+           Rayfield:Notify({Title = "Stopped", Content = "Auto Rejoin disabled.", Duration = 3})
        end
    end,
 })
 
--- زرار الدخول للسيرفر الخاص
 FarmTab:CreateButton({
-   Name = "دخول السيرفر الخاص",
+   Name = "Join Private Server",
    Callback = function()
+       print("[VANTA] Join button clicked")
+       Rayfield:Notify({Title = "Joining", Content = "Attempting to join private server...", Duration = 2})
        pcall(function()
            TeleportService:TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
        end)
    end,
 })
 
--- سلايدر الوقت
 SettingsTab:CreateSlider({
-   Name = "وقت الانتظار (ثواني)",
+   Name = "Rejoin Delay (Seconds)",
    Range = {30, 300},
    Increment = 10,
    Suffix = "s",
    CurrentValue = 170,
-   Flag = "DelaySlider",
-   Callback = function(Value)
-       REJOIN_DELAY = Value
+   Callback = function(Value) 
+       REJOIN_DELAY = Value 
+       print("[VANTA] Time changed to: ", REJOIN_DELAY)
    end,
 })
 
-Rayfield:Notify({
-   Title = "VANTA",
-   Content = "تم التحميل. شغل السويتش عشان يبدأ العداد.",
-   Duration = 3
-})
+Rayfield:Notify({Title = "VANTA", Content = "Script Loaded Successfully", Duration = 3})

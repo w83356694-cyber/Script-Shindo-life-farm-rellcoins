@@ -1,5 +1,5 @@
 --[[
-Shindo Kage Farm (Auto Rejoin Timer)
+Shindo Kage Farm (Feinite Yield Rejoin Method)
 GUI Library: Rayfield
 ]]
 
@@ -8,7 +8,6 @@ local TeleportService = game:GetService("TeleportService")
 
 -- ============ CONFIG ============
 local PLACE_ID = 4616652839
-local PRIVATE_SERVER_ID = "19fbe2"
 local REJOIN_DELAY = 170
 local isRunning = false
 -- =================================
@@ -23,12 +22,22 @@ local Window = Rayfield:CreateWindow({
 local FarmTab = Window:CreateTab("Farm", 4483362458)
 local SettingsTab = Window:CreateTab("Settings", 4483362458)
 
+-- Rejoin Function (Feinite Yield Method)
 local function autoRejoin()
-    Rayfield:Notify({Title = "Success", Content = "Rejoining server...", Duration = 2})
+    Rayfield:Notify({Title = "Success", Content = "Rejoining same server...", Duration = 2})
     task.wait(2)
-    pcall(function()
-        TeleportService:TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
-    end)
+    
+    local jobId = game.JobId
+    if jobId and jobId ~= "" then
+        pcall(function()
+            TeleportService:TeleportToPlaceInstance(PLACE_ID, jobId, game.Players.LocalPlayer)
+        end)
+    else
+        -- Fallback if JobId is missing
+        pcall(function()
+            TeleportService:Teleport(PLACE_ID, game.Players.LocalPlayer)
+        end)
+    end
 end
 
 local function startFarmLoop()
@@ -48,8 +57,6 @@ FarmTab:CreateToggle({
    CurrentValue = false,
    Callback = function(Value)
        isRunning = Value
-       print("[VANTA] Toggle State: ", isRunning)
-       
        if isRunning then
            Rayfield:Notify({Title = "Started", Content = "Timer started. Rejoining in " .. REJOIN_DELAY .. " seconds.", Duration = 3})
            startFarmLoop()
@@ -60,13 +67,9 @@ FarmTab:CreateToggle({
 })
 
 FarmTab:CreateButton({
-   Name = "Join Private Server",
+   Name = "Rejoin Now (Test)",
    Callback = function()
-       print("[VANTA] Join button clicked")
-       Rayfield:Notify({Title = "Joining", Content = "Attempting to join private server...", Duration = 2})
-       pcall(function()
-           TeleportService:TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
-       end)
+       autoRejoin()
    end,
 })
 
@@ -78,7 +81,6 @@ SettingsTab:CreateSlider({
    CurrentValue = 170,
    Callback = function(Value) 
        REJOIN_DELAY = Value 
-       print("[VANTA] Time changed to: ", REJOIN_DELAY)
    end,
 })
 

@@ -6,7 +6,7 @@ GUI Library: Rayfield
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 -- ============ CONFIG ============
-local PRIVATE_SERVER_ID = "FILL_PRIVATE_SERVER_CODE" -- حط كود سيرفرك هنا
+local PRIVATE_SERVER_ID = "dfd0ac" -- كود سيرفرك
 local PLACE_ID = 4616652839
 local REJOIN_DELAY = 120 -- 120 ثانية (دقيقتين)
 local isRunning = false
@@ -18,7 +18,7 @@ local Window = Rayfield:CreateWindow({
    LoadingSubtitle = "by VANTA",
    ConfigurationSaving = {
       Enabled = false,
-      FolderName = nil, -- Create a custom folder for your hub/game
+      FolderName = nil, 
       FileName = "ShindoConfig"
    },
    KeySystem = false
@@ -29,14 +29,14 @@ local SettingsTab = Window:CreateTab("Settings", 4483362458)
 
 -- دالة دخول السيرفر
 local function joinServer()
-    if PRIVATE_SERVER_ID ~= "FILL_PRIVATE_SERVER_CODE" then
+    if PRIVATE_SERVER_ID ~= "" then
         pcall(function()
             game:GetService("TeleportService"):TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
         end)
     else
         Rayfield:Notify({
             Title = "تنبيه",
-            Content = "مافيش ID للسيرفر الخاص! حطه في الكود.",
+            Content = "مافيش ID للسيرفر الخاص!",
             Duration = 5,
             Image = 4483362458,
         })
@@ -45,15 +45,16 @@ end
 
 -- دالة اختيار الكيج واستلام الـ RJ
 local function claimKage()
-    -- هتغير الأسماء دي لو اللعبة مغيراها
     pcall(function()
+        -- هنا بيحاول يختار الكيج
         local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ChooseKage")
         if remote then remote:FireServer("Kage") end
     end)
     
-    task.wait(3)
+    task.wait(3) -- استنى 3 ثواني
     
     pcall(function()
+        -- هنا بيستلم الكوينز
         local claimRemote = game:GetService("ReplicatedStorage"):FindFirstChild("ClaimReward")
         if claimRemote then claimRemote:FireServer() end
     end)

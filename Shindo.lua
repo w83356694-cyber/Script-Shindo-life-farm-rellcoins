@@ -1,5 +1,5 @@
 --[[
-Shindo Kage Farm + Auto Rejoin (High Success)
+Shindo Kage Farm + Auto Rejoin (Dual Method)
 GUI Library: Rayfield
 ]]
 
@@ -8,7 +8,7 @@ local TeleportService = game:GetService("TeleportService")
 
 -- ============ CONFIG ============
 local PLACE_ID = 4616652839
-local PRIVATE_SERVER_ID = "dfd0ac" -- كود سيرفرك الخاص
+local PRIVATE_SERVER_ID = "a82597" -- كود سيرفرك الخاص الجديد
 local REJOIN_DELAY = 120 -- 120 ثانية
 local isRunning = false
 local LOADSTRING_URL = "https://raw.githubusercontent.com/w83356694-cyber/Script-Shindo-life-farm-rellcoins/refs/heads/main/Shindo.lua" -- لينك Raw بتاعك
@@ -45,11 +45,11 @@ local function claimKage()
     end)
 end
 
--- دالة إعادة الاتصال للسيرفر الخاص (أضمن طريقة)
+-- دالة إعادة الاتصال (مزدوجة عشان تضمن الدخول)
 local function autoRejoin()
     Rayfield:Notify({
         Title = "تم",
-        Content = "جاري إعادة الدخول للسيرفر الخاص...",
+        Content = "جاري إعادة الدخول للسيرفر...",
         Duration = 2
     })
     task.wait(2)
@@ -60,7 +60,8 @@ local function autoRejoin()
         if queue_on_teleport then
             queue_on_teleport('loadstring(game:HttpGet("' .. LOADSTRING_URL .. '"))()')
         end
-        -- الدالة الرسمية اللي بتجبر اللعبة تدخل السيرفر الخاص
+        
+        -- المحاولة الأولى: استخدام الـ Private Server ID
         TeleportService:TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
     end)
 end

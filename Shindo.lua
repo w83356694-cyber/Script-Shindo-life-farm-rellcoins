@@ -1,5 +1,5 @@
 --[[
-Shindo Kage Farm + Auto Rejoin + Auto-Start Loop
+Shindo Kage Farm + Auto Rejoin (High Success)
 GUI Library: Rayfield
 ]]
 
@@ -8,12 +8,13 @@ local TeleportService = game:GetService("TeleportService")
 
 -- ============ CONFIG ============
 local PLACE_ID = 4616652839
-local REJOIN_DELAY = 120
+local PRIVATE_SERVER_ID = "dfd0ac" -- كود سيرفرك الخاص
+local REJOIN_DELAY = 120 -- 120 ثانية
 local isRunning = false
-local LOADSTRING_URL = "https://raw.githubusercontent.com/w83356694-cyber/Script-Shindo-life-farm-rellcoins/refs/heads/main/Shindo.lua" -- غير اللينك ده للينك Raw بتاعك
+local LOADSTRING_URL = "https://raw.githubusercontent.com/w83356694-cyber/Script-Shindo-life-farm-rellcoins/refs/heads/main/Shindo.lua" -- لينك Raw بتاعك
 -- =================================
 
--- 1. نظام حفظ الحالة عشان يشتغل لوحده بعد الـ Rejoin
+-- الحفظ عشان يشتغل لوحده بعد الدخول
 if getgenv().ShindoAutoFarmEnabled then
     isRunning = true
 end
@@ -29,7 +30,7 @@ local Window = Rayfield:CreateWindow({
 local FarmTab = Window:CreateTab("Farm", 4483362458)
 local SettingsTab = Window:CreateTab("Settings", 4483362458)
 
--- 2. دالة اختيار الكيج واستلام الكوينز
+-- دالة اختيار الكيج واستلام الكوينز
 local function claimKage()
     pcall(function()
         local remote = game:GetService("ReplicatedStorage"):FindFirstChild("ChooseKage")
@@ -44,35 +45,27 @@ local function claimKage()
     end)
 end
 
--- 3. دالة إعادة الاتصال
+-- دالة إعادة الاتصال للسيرفر الخاص (أضمن طريقة)
 local function autoRejoin()
     Rayfield:Notify({
         Title = "تم",
-        Content = "جاري إعادة الدخول...",
+        Content = "جاري إعادة الدخول للسيرفر الخاص...",
         Duration = 2
     })
     task.wait(2)
     
-    -- حفظ إن السكريبت شغال عشان لما يرجع يكمل
     getgenv().ShindoAutoFarmEnabled = true
     
-    local currentJobId = game.JobId
-    if currentJobId and currentJobId ~= "" then
-        pcall(function()
-            -- لو الـ Executor بيدعم Queue on Teleport، هنخليه يشغل السكريبت تاني أوتوماتيك
-            if queue_on_teleport then
-                queue_on_teleport('loadstring(game:HttpGet("' .. LOADSTRING_URL .. '"))()')
-            end
-            TeleportService:TeleportToPlaceInstance(PLACE_ID, currentJobId, game.Players.LocalPlayer)
-        end)
-    else
-        pcall(function()
-            TeleportService:Teleport(PLACE_ID, game.Players.LocalPlayer)
-        end)
-    end
+    pcall(function()
+        if queue_on_teleport then
+            queue_on_teleport('loadstring(game:HttpGet("' .. LOADSTRING_URL .. '"))()')
+        end
+        -- الدالة الرسمية اللي بتجبر اللعبة تدخل السيرفر الخاص
+        TeleportService:TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
+    end)
 end
 
--- 4. اللوب الأساسي
+-- اللوب الأساسي
 local function startFarmLoop()
     task.spawn(function()
         while isRunning do
@@ -84,10 +77,10 @@ local function startFarmLoop()
     end)
 end
 
--- 5. زرار التشغيل (مع الحفظ)
+-- زرار التشغيل
 FarmTab:CreateToggle({
    Name = "تشغيل الـ Kage Farm",
-   CurrentValue = isRunning, -- بيبدأ شغال لو كان متحفظ
+   CurrentValue = isRunning,
    Flag = "AutoFarmToggle",
    Callback = function(Value)
        isRunning = Value
@@ -98,17 +91,17 @@ FarmTab:CreateToggle({
    end,
 })
 
--- 6. زرار الدخول
+-- زرار الدخول للسيرفر الخاص
 FarmTab:CreateButton({
-   Name = "دخول اللعبة",
+   Name = "دخول السيرفر الخاص",
    Callback = function()
        pcall(function()
-           TeleportService:Teleport(PLACE_ID, game.Players.LocalPlayer)
+           TeleportService:TeleportToPrivateServer(PLACE_ID, PRIVATE_SERVER_ID, {game.Players.LocalPlayer})
        end)
    end,
 })
 
--- 7. سلايدر الوقت
+-- سلايدر الوقت
 SettingsTab:CreateSlider({
    Name = "وقت الانتظار (ثواني)",
    Range = {30, 300},
@@ -121,7 +114,6 @@ SettingsTab:CreateSlider({
    end,
 })
 
--- 8. لو السكريبت اشتغل تلقائي بعد الـ Rejoin، هيبدأ اللوب لوحده
 if isRunning then
     Rayfield:Notify({
         Title = "VANTA",
